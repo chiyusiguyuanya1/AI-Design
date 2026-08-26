@@ -1,5 +1,5 @@
 {
-  "name": "Design Token 导出器",
+  "name": "AI-Design 令牌导出器",
   "id": 202782913640323,
   "api": "1.0.0",
   "main": "./main.js",
