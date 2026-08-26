@@ -1,9 +1,12 @@
 # AI-Design
 
-**把 MasterGo 设计稿变成一份能直接喂给 AI 的 JSON。**
+**AI 辅助写 UI：把 MasterGo 设计稿变成一份能直接喂给 AI 的 JSON。**
 
 一个 MasterGo 插件，一键把设计文件里的样式库和画布实际用量导出成结构化的
 `design-tokens.json`——这份 JSON 是**给 AI 读的**，不是给人读的。
+
+让 AI 读懂 UI 设计稿、照着写 UI 代码，省掉人工核对设计稿、手抄参数那几步。
+配合 Claude Code、Cursor 这类 AI 编程工具使用。
 
 ---
 
@@ -300,3 +303,11 @@ main.js / ui.html  构建产物，已在 .gitignore 里
 - [MasterGo 开发者平台](https://developers.mastergo.com/)
 - [API Reference](https://developers.mastergo.com/apis/)
 - [@mastergo/plugin-typings](https://github.com/mastergo-design/plugin-typings)
+
+---
+
+<sub>
+关键词：AI 读 UI · AI 写 UI · AI 辅助写 UI · 设计稿转代码 · Design to Code · D2C ·
+MasterGo 插件 · Design Token 同步 · 设计令牌 · UI 自动化 ·
+AI coding assistant · Claude Code · Cursor
+</sub>
