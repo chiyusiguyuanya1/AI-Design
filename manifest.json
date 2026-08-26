@@ -1,0 +1,13 @@
+{
+  "name": "Design Token 导出器",
+  "id": 202782913640323,
+  "api": "1.0.0",
+  "main": "./main.js",
+  "ui": "./ui.html",
+  "menu": [
+    {
+      "name": "导出设计令牌",
+      "command": "export-tokens"
+    }
+  ]
+}

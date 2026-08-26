@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1f2329;
+    --muted: #8a9099;
+    --line: #e5e7eb;
+    --accent: #2978ce;
+    --accent-hover: #1f66b4;
+    --warn-bg: #fff8e6;
+    --warn-fg: #8a6100;
+    --err-bg: #fdeceb;
+    --err-fg: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 13px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+  }
+  header h1 { font-size: 13px; font-weight: 600; margin: 0; }
+  /* 构建标记：用来判断 MasterGo 加载的到底是不是最新构建 */
+  header .build { flex: 1; color: var(--muted); font-size: 10px; font-family: ui-monospace, Consolas, monospace; }
+  main { flex: 1; overflow-y: auto; padding: 14px 16px; }
+  footer {
+    flex: none;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    gap: 8px;
+  }
+
+  select, button {
+    font: inherit;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--fg);
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  button:hover { border-color: #c9ced6; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    flex: 1;
+    padding: 9px 12px;
+    font-weight: 500;
+  }
+  button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  button.ghost { flex: none; padding: 9px 14px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .stat b { display: block; font-size: 20px; font-weight: 600; line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 11px; }
+  .stat.empty b { color: var(--muted); }
+
+  .section { margin-bottom: 16px; }
+  .section > h2 {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    margin: 0 0 8px; letter-spacing: .04em;
+  }
+  .row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 0; border-bottom: 1px solid #f2f4f7;
+  }
+  .row:last-child { border-bottom: none; }
+  .row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .name .sub {
+    display: block; font-style: normal; color: var(--muted);
+    font-family: ui-monospace, Consolas, monospace; font-size: 10px;
+  }
+  .count { color: var(--muted); font-size: 11px; flex: none; min-width: 46px; text-align: right; }
+  .row .val { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+  .swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(0,0,0,.12); flex: none; }
+
+  .note { border-radius: 6px; padding: 9px 11px; margin-bottom: 12px; font-size: 12px; }
+  .note.warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .note.err  { background: var(--err-bg);  color: var(--err-fg); }
+  .note code { background: rgba(0,0,0,.06); padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+  .note ul { margin: 6px 0 0; padding-left: 18px; }
+  .note li { margin: 2px 0; }
+
+  details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  pre {
+    margin: 8px 0 0; max-height: 220px; overflow: auto;
+    background: #f7f8fa; border-radius: 6px; padding: 10px;
+    font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all;
+  }
+  .hint { color: var(--muted); font-size: 11px; margin-top: 10px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%);
+    background: #1f2329; color: #fff; padding: 7px 14px; border-radius: 6px;
+    font-size: 12px; opacity: 0; transition: opacity .18s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Design Token 导出器</h1>
+  <span class="build">__BUILD_ID__</span>
+  <select id="scope">
+    <option value="page">整页扫描</option>
+    <option value="selection">仅选中图层</option>
+  </select>
+  <button id="rescan">重新扫描</button>
+</header>
+
+<main id="main">
+  <p class="hint">正在读取样式库…</p>
+</main>
+
+<footer>
+  <button class="primary" id="copy" disabled>复制到剪贴板</button>
+  <button class="ghost" id="download" disabled>下载 JSON</button>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var bundle = null;
+  var main = document.getElementById('main');
+  var toastEl = document.getElementById('toast');
+  var copyBtn = document.getElementById('copy');
+  var downloadBtn = document.getElementById('download');
+  var rescanBtn = document.getElementById('rescan');
+  var scopeSel = document.getElementById('scope');
+
+  // MasterGo 的约定是裸对象直传，不像 Figma 要包一层 pluginMessage。
+  // 包了的话沙箱侧收到的是 {pluginMessage:{...}}，msg.type 恒为 undefined，消息等于丢了。
+  function post(msg) { parent.postMessage(msg, '*'); }
+
+  var toastTimer = null;
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function rgba(hex, alpha) {
+    if (alpha >= 1) return hex;
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+  }
+
+  function statCard(label, n) {
+    return '<div class="stat' + (n ? '' : ' empty') + '"><b>' + n + '</b><span>' + label + '</span></div>';
+  }
+
+  function render(b) {
+    bundle = b;
+    var html = '';
+
+    html += '<div class="stats">' +
+      statCard('颜色', b.colors.length) +
+      statCard('渐变', b.gradients.length) +
+      statCard('文字', b.typography.length) +
+      statCard('阴影', b.shadows.length) +
+      statCard('圆角', b.radii.length) +
+      statCard('间距', b.spacing.length) +
+      '</div>';
+
+    var u = b.usage || {scannedNodes: 0, colors: [], typography: [], artboards: []};
+    html += '<p class="hint" style="margin:-6px 0 10px">扫描了 ' + u.scannedNodes +
+      ' 个图层，实际用到 ' + u.colors.length + ' 种颜色、' + u.typography.length + ' 种文字规格。</p>';
+
+    // 画板尺寸只作为信息展示：设计稿画布和设备分辨率不一致时，
+    // 导出的字号会和设备上的观感对不上。这里把事实摆出来，怎么处理由人决定。
+    var boards = u.artboards || [];
+    if (boards.length) {
+      html += '<p class="hint" style="margin:-4px 0 12px">画板尺寸：' +
+        boards.map(function (a) {
+          return a.width + '×' + a.height + (a.count > 1 ? '（' + a.count + ' 个）' : '');
+        }).join('、') + '</p>';
+    }
+
+    if (b.warnings.length) {
+      html += '<div class="note warn"><b>需要注意</b><ul>';
+      for (var i = 0; i < b.warnings.length; i++) html += '<li>' + esc(b.warnings[i]) + '</li>';
+      html += '</ul></div>';
+    }
+
+    if (b.colors.length) {
+      html += '<div class="section"><h2>颜色样式</h2>';
+      b.colors.forEach(function (c) {
+        html += '<div class="row">' +
+          '<i class="swatch" style="background:' + rgba(c.value, c.alpha) + '"></i>' +
+          '<span class="name">' + esc(c.name) + '</span>' +
+          '<span class="val">' + c.value + (c.alpha < 1 ? ' · ' + Math.round(c.alpha * 100) + '%' : '') + '</span>' +
+          '</div>';
+      });
+      html += '</div>';
+    }
+
+    if (b.gradients.length) {
+      html += '<div class="section"><h2>渐变样式</h2>';
+      b.gradients.forEach(function (g) {
+        var css = g.stops.map(function (s) {
+          return rgba(s.color, s.alpha) + ' ' + Math.round(s.position * 100) + '%';
+        }).join(', ');
+        // 直接把每个色标的 hex 摊开——只给个色块看不出具体色值，等于没法核对
+        var stopText = g.stops.map(function (s) {
+          return s.color + (s.alpha < 1 ? '·' + Math.round(s.alpha * 100) + '%' : '');
+        }).join(' → ');
+        html += '<div class="row">' +
+          '<i class="swatch" style="background:linear-gradient(' + g.angle + 'deg,' + css + ')"></i>' +
+          '<span class="name">' + esc(g.name) +
+            '<em class="sub">' + stopText + '</em></span>' +
+          '<span class="val">' + g.angle + '°</span>' +
+          '</div>';
+      });
+      html += '</div>';
+    }
+
+    if (b.typography.length) {
+      html += '<div class="section"><h2>文字样式</h2>';
+      b.typography.forEach(function (t) {
+        var meta = t.fontSize + 'px';
+        if (t.lineHeight) meta += ' / ' + t.lineHeight;
+        if (t.fontWeight) meta += ' · ' + t.fontWeight;
+        html += '<div class="row"><span class="name">' + esc(t.name) + '</span>' +
+          '<span class="val">' + meta + '</span></div>';
+      });
+      html += '</div>';
+    }
+
+    if (b.shadows.length) {
+      html += '<div class="section"><h2>阴影样式</h2>';
+      b.shadows.forEach(function (s) {
+        var l = s.layers[0];
+        html += '<div class="row"><span class="name">' + esc(s.name) + '</span>' +
+          '<span class="val">' + l.x + ',' + l.y + ' blur ' + l.blur + '</span></div>';
+      });
+      html += '</div>';
+    }
+
+    var usage = b.usage || {scannedNodes: 0, colors: [], typography: []};
+
+    if (usage.typography.length) {
+      html += '<div class="section"><h2>画布字号 · 实际用到的文字规格</h2>';
+      usage.typography.forEach(function (t) {
+        var spec = t.fontSize + 'px';
+        if (t.lineHeight) spec += ' / 行高 ' + t.lineHeight;
+        if (t.fontWeight) spec += ' · ' + t.fontWeight;
+        html += '<div class="row">' +
+          '<span class="name">' + spec +
+            (t.fontFamily ? '<em class="sub">' + esc(t.fontFamily) + '</em>' : '') +
+          '</span>' +
+          '<span class="count">' + t.count + ' 处</span>' +
+          '</div>';
+      });
+      html += '</div>';
+    }
+
+    if (usage.colors.length) {
+      html += '<div class="section"><h2>画布用色 · 实际填充/描边的色值</h2>';
+      usage.colors.forEach(function (c) {
+        html += '<div class="row">' +
+          '<i class="swatch" style="background:' + rgba(c.color, c.alpha) + '"></i>' +
+          '<span class="name val">' + c.color +
+            (c.alpha < 1 ? ' · ' + Math.round(c.alpha * 100) + '%' : '') + '</span>' +
+          '<span class="count">' + c.count + ' 处</span>' +
+          '</div>';
+      });
+      html += '</div>';
+    }
+
+    if (b.radii.length || b.spacing.length) {
+      html += '<div class="section"><h2>画布采样（圆角 / 间距）</h2>';
+      html += '<div class="row"><span class="name">圆角</span><span class="val">' +
+        (b.radii.map(function (r) { return r.value; }).join(', ') || '无') + '</span></div>';
+      html += '<div class="row"><span class="name">间距</span><span class="val">' +
+        (b.spacing.map(function (s) { return s.value; }).join(', ') || '无') + '</span></div>';
+      html += '</div>';
+      html += '<p class="hint">这两类不在样式库里，是按出现频次从画布统计的，同步后请在 design/token-map.json 里确认哪些才是真规范。</p>';
+    }
+
+    html += '<details class="section"><summary>查看完整 JSON</summary><pre>' +
+      esc(JSON.stringify(b, null, 2)) + '</pre></details>';
+
+    main.innerHTML = html;
+    var hasAny = b.colors.length || b.gradients.length || b.typography.length ||
+      b.shadows.length || usage.colors.length || usage.typography.length;
+    copyBtn.disabled = !hasAny;
+    downloadBtn.disabled = !hasAny;
+  }
+
+  /**
+   * 发一次扫描请求，并支起看门狗。
+   * 沙箱侧要是一声不吭（消息协议对不上、或者采集里抛了个没接住的异常），
+   * 界面不能一直转「扫描中」，得说清楚卡在哪一步。
+   */
+  var stallTimer = null;
+  function requestScan(type) {
+    main.innerHTML = '<p class="hint">扫描中…</p>';
+    copyBtn.disabled = true;
+    downloadBtn.disabled = true;
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(function () {
+      main.innerHTML =
+        '<div class="note err"><b>沙箱侧一直没回消息</b><br>' +
+        '文件特别大时采集会慢，可以再等等或改用「仅选中图层」缩小范围。<br>' +
+        '如果一直这样，多半是插件没重新构建：在 c:\\project\\mastergo 跑 <code>npm run build</code>，' +
+        '然后在 MasterGo 里关掉插件重新打开。</div>';
+    }, 20000);
+    post({ type: type, scope: scopeSel.value });
+  }
+
+  function json() { return JSON.stringify(bundle, null, 2); }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  copyBtn.addEventListener('click', function () {
+    var text = json();
+    // 插件 iframe 的 origin 是 null，navigator.clipboard 经常被拒，所以留了兜底
+    var done = function (ok) {
+      if (ok) {
+        toast('已复制，去终端跑 npm run sync:design');
+        post({ type: 'notify', message: 'Token 已复制到剪贴板' });
+      } else {
+        toast('复制被浏览器拒绝，请改用「下载 JSON」');
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () {
+        done(fallbackCopy(text));
+      });
+    } else {
+      done(fallbackCopy(text));
+    }
+  });
+
+  downloadBtn.addEventListener('click', function () {
+    var blob = new Blob([json()], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'design-tokens.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('已下载，跑 npm run sync:design -- --from=file');
+  });
+
+  rescanBtn.addEventListener('click', function () {
+    requestScan('rescan');
+  });
+
+  window.onmessage = function (event) {
+    // 同上：沙箱发来的消息直接落在 event.data 上。
+    // 宿主自己也会往 iframe 里丢消息，所以按 type 过滤，不认识的一律忽略。
+    var msg = event.data;
+    if (!msg || typeof msg !== 'object' || !msg.type) return;
+    clearTimeout(stallTimer);
+    if (msg.type === 'tokens') {
+      render(msg.payload);
+    } else if (msg.type === 'error') {
+      var h = '<div class="note err"><b>采集失败</b><br>' + esc(msg.message) + '</div>';
+      if (msg.stack) {
+        // 把堆栈摊出来，方便直接贴给开发定位，不用再猜
+        h += '<details open><summary>错误堆栈（贴给开发）</summary><pre>' +
+          esc(msg.stack) + '</pre></details>';
+      }
+      main.innerHTML = h;
+      copyBtn.disabled = true;
+      downloadBtn.disabled = true;
+    }
+  };
+
+  requestScan('ready');
+})();
+</script>
+</body>
+</html>
